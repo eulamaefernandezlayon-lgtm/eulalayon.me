@@ -66,7 +66,9 @@ function App() {
   const current = certificates[active]
 
   useEffect(() => {
+    const isSmallScreen = window.matchMedia('(max-width: 680px)').matches
     const elements = document.querySelectorAll('.editorial-section, .credentials-section, .footer, .hero-copy, .portrait-wrap, .hero-foot, .capability-row, .experience-list > div, .project-work-card, .certificate-index .index-row')
+    const aboutSection = document.querySelector('#about')
     elements.forEach((element, index) => {
       element.classList.add('reveal')
       if (element.matches('.portrait-wrap')) element.classList.add('reveal-right')
@@ -74,17 +76,50 @@ function App() {
       else element.style.transitionDelay = `${Math.min(index % 5, 4) * 80}ms`
     })
 
+    aboutSection?.classList.add('motion-ready')
+    // Commit the masked start state before observing; this also works when the
+    // About section is already inside the viewport on initial page load.
+    if (aboutSection) void aboutSection.offsetHeight
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
+          if (entry.target.id === 'about') observer.unobserve(entry.target)
+        } else if (entry.target.id !== 'about') {
+          entry.target.classList.remove('is-visible')
         }
       })
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
+    }, { threshold: isSmallScreen ? 0.03 : 0.12, rootMargin: isSmallScreen ? '0px 0px -20px 0px' : '0px 0px -40px 0px' })
 
     elements.forEach((element) => observer.observe(element))
     return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const handleSectionKeys = (event) => {
+      if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key) || event.repeat) return
+      if (document.querySelector('.modal-backdrop')) return
+      if (event.target instanceof HTMLElement && event.target.closest('a, button, input, textarea, select, [contenteditable="true"]')) return
+
+      const sections = [...document.querySelectorAll('.site > section')]
+      if (!sections.length) return
+
+      const header = document.querySelector('.topbar')
+      const stickyOffset = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().height + 12 : 12
+      const currentIndex = sections.findIndex((section) => section.getBoundingClientRect().bottom > stickyOffset)
+      const movingForward = event.key === 'ArrowDown' || event.key === 'PageDown'
+      const targetIndex = Math.max(0, Math.min(sections.length - 1, currentIndex + (movingForward ? 1 : -1)))
+      if (targetIndex === currentIndex) return
+
+      event.preventDefault()
+      const target = sections[targetIndex]
+      const top = window.scrollY + target.getBoundingClientRect().top - stickyOffset
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    }
+
+    window.addEventListener('keydown', handleSectionKeys)
+    return () => window.removeEventListener('keydown', handleSectionKeys)
   }, [])
 
   const move = (direction) => setActive((value) => (value + direction + certificates.length) % certificates.length)
@@ -113,6 +148,14 @@ function App() {
       </header>
 
       <section className="hero" id="home">
+        <div className="hero-systems-art" aria-hidden="true">
+          <svg className="systems-route" viewBox="0 0 1200 760" preserveAspectRatio="none">
+            <path className="route-main" d="M-40 560 C120 560 120 250 310 250 H520 C650 250 630 450 790 450 H1030 C1120 450 1120 180 1260 180" />
+            <path className="route-branch" d="M310 250 C430 250 400 100 560 100 H760" />
+            <path className="route-branch" d="M790 450 C900 450 900 620 1040 620 H1240" />
+            <circle cx="310" cy="250" r="7"/><circle cx="560" cy="100" r="7"/><circle cx="790" cy="450" r="7"/><circle cx="1040" cy="620" r="7"/>
+          </svg>
+        </div>
         <div className="hero-copy">
           <p className="eyebrow">FULL-STACK DEVELOPMENT / E-COMMERCE / SYSTEMS INTEGRATION</p>
           <h1><span>Web</span><em>Developer.</em></h1>
@@ -129,23 +172,9 @@ function App() {
         <div className="hero-foot"><span>WORKING WITH DIGITAL PRODUCTS & BUSINESS SYSTEMS</span><a href="#about">SCROLL <ArrowDown size={14}/></a></div>
       </section>
 
-      <section className="footer contact-footer" id="contact" style={{ '--contact-image': `url(${import.meta.env.BASE_URL}contact-workspace.png)` }}>
-        <p className="section-kicker">05 / CONTACT</p>
-        <div className="contact-layout">
-          <div className="contact-copy">
-            <h2>Have a project<br/><i>in mind?</i></h2>
-            <div className="contact-intro">
-              <p>I bring web development, e-commerce, SEO, and business operations together to create seamless digital experiences.</p>
-              <p>I also build and improve Shopify stores, including custom Shopify app development, platform migrations, new web experiences and workflow integrations. Let’s talk about what your business needs.</p>
-            </div>
-            <a className="email-link" href="mailto:eulamaefernandezlayon@gmail.com">Start a conversation <ArrowUpRight size={18}/></a>
-          </div>
-        </div>
-      </section>
-
       <section className="editorial-section about-section" id="about">
-        <p className="section-kicker">01 / ABOUT</p>
-        <div className="editorial-heading"><h2><span>Beyond websites.</span><i>Building smarter<br/>businesses.</i></h2><p>I’m a web developer with 6 years of experience turning ideas and business challenges into powerful digital solutions. From e-commerce platforms and custom web applications to SEO, business automation, and system integrations, I bring technology and business operations together.<br/><br/>I don’t just build websites. I create connected digital experiences that help businesses operate smarter, work better, and grow with purpose.</p></div>
+        <p className="section-kicker">ABOUT</p>
+        <div className="editorial-heading"><h2 aria-label="Beyond websites. Building smarter businesses."><span className="about-headline-mask" aria-hidden="true" style={{ '--line-index': 0 }}><span className="about-headline-reveal">Beyond websites.</span></span><i aria-hidden="true"><span className="about-headline-mask" style={{ '--line-index': 1 }}><span className="about-headline-reveal">Building <span className="smarter-word">smarter</span></span></span><span className="about-headline-mask" style={{ '--line-index': 2 }}><span className="about-headline-reveal">businesses.</span></span></i></h2><div className="about-copy"><p>I’m a web developer with 6 years of experience turning ideas and business challenges into powerful digital solutions. From e-commerce platforms and custom web applications to SEO, business automation, and system integrations, I bring technology and business operations together.</p><p>I don’t just build websites. I create connected digital experiences that help businesses operate smarter, work better, and grow with purpose.</p></div></div>
       </section>
 
       <section className="editorial-section selected-work-section" id="selected-work">
@@ -160,14 +189,14 @@ function App() {
                 <div className="project-browser"><div className="browser-chrome"><i/><i/><i/></div><img src={`${import.meta.env.BASE_URL}projects/graphic-supplies-mobile.png`} alt="Blurred retail storefront preview in desktop browser frame" /></div>
                 <div className="project-phone"><img src={`${import.meta.env.BASE_URL}projects/graphic-supplies-mobile.png`} alt="Blurred retail storefront preview in mobile frame" /></div>
               </div>
-              <div className="project-card-copy"><span className="section-kicker">01 / ONLINE STORE</span><h4>Retail storefront</h4><p>A responsive e-commerce storefront for browsing specialist products on desktop and mobile.</p><ul><li>Mobile-first responsive experience</li><li>PWA push notifications</li><li>Live order tracking</li></ul></div>
+              <div className="project-card-copy"><span className="section-kicker">ONLINE STORE</span><h4>Retail storefront</h4><p>A responsive e-commerce storefront for browsing specialist products on desktop and mobile.</p><ul><li>Mobile-first responsive experience</li><li>PWA push notifications</li><li>Live order tracking</li></ul></div>
             </article>
             <article className="project-work-card">
               <div className="project-shot project-devices" aria-label="Responsive grocery storefront shown on desktop and mobile">
                 <div className="project-browser"><div className="browser-chrome"><i/><i/><i/></div><img src={`${import.meta.env.BASE_URL}projects/theshop-mobile.png`} alt="Blurred grocery storefront preview in desktop browser frame" /></div>
                 <div className="project-phone"><img src={`${import.meta.env.BASE_URL}projects/theshop-mobile.png`} alt="Blurred grocery storefront preview in mobile frame" /></div>
               </div>
-              <div className="project-card-copy"><span className="section-kicker">02 / ONLINE GROCERY</span><h4>Grocery storefront</h4><p>A convenient grocery shopping experience designed to work smoothly across screen sizes, especially mobile.</p><ul><li>Responsive mobile shopping</li><li>PWA push notifications</li><li>Live order tracking</li></ul></div>
+              <div className="project-card-copy"><span className="section-kicker">ONLINE GROCERY</span><h4>Grocery storefront</h4><p>A convenient grocery shopping experience designed to work smoothly across screen sizes, especially mobile.</p><ul><li>Responsive mobile shopping</li><li>PWA push notifications</li><li>Live order tracking</li></ul></div>
             </article>
           </div>
           <a className="explore-creations" href="mailto:eulamaefernandezlayon@gmail.com?subject=Portfolio%20Inquiry&body=Hello%20Eula%2C%0A%0AI%20came%20across%20your%20portfolio%20and%20would%20love%20to%20learn%20more%20about%20your%20work.%0A%0ACould%20you%20share%20selected%20project%20samples%20or%20additional%20details%20about%20your%20experience%20relevant%20to%20my%20requirements%3F%0A%0AHere%20are%20a%20few%20details%20about%20what%20I%27m%20looking%20for%3A%0A%0AProject%20%2F%20Opportunity%3A%0ACompany%3A%0AWhat%20I%27d%20like%20to%20discuss%3A%0A%0AThank%20you%21">EXPLORE MY CREATIONS <ArrowUpRight size={18}/></a>
@@ -175,7 +204,7 @@ function App() {
       </section>
 
       <section className="editorial-section" id="capabilities">
-        <p className="section-kicker">02 / CAPABILITIES</p>
+        <p className="section-kicker">CAPABILITIES</p>
         <h2 className="section-title">The work I <i>do.</i></h2>
         <div className="capability-list">
           {[
@@ -190,7 +219,7 @@ function App() {
 
       <section className="credentials-section" id="credentials">
         <div className="credentials-head">
-          <p className="section-kicker">03 / CREDENTIALS</p>
+          <p className="section-kicker">CREDENTIALS</p>
         </div>
         <div className="credentials-title-row"><div className="credentials-quote"><h2>A mind in<br/><i>constant making.</i></h2><p>Always exploring, always experimenting, always finding something new.</p></div><span>06 CERTIFICATES<br/>FREECODECAMP / 2026</span></div>
 
@@ -231,7 +260,7 @@ function App() {
       </section>
 
       <section className="editorial-section experience-section" id="experience">
-        <p className="section-kicker">04 / EXPERIENCE</p>
+        <p className="section-kicker">EXPERIENCE</p>
         <h2 className="section-title">A practical<br/><i>perspective.</i></h2>
         <div className="experience-list">
           <div><span>APR 2026 — PRESENT</span><h3>Web Developer</h3><p>Chemtech Group · Mauritius</p></div>
@@ -242,7 +271,22 @@ function App() {
         </div>
       </section>
 
-      <div className="footer-bottom"><span>© 2026 EULA MAE LAYON</span><a href="https://www.linkedin.com/in/eula-maee/" target="_blank" rel="noreferrer">LINKEDIN <ArrowUpRight size={13}/></a><span>BUILT WITH CARE</span></div>
+      <section className="footer contact-footer" id="contact" style={{ '--contact-image': `url(${import.meta.env.BASE_URL}contact-workspace.png)` }}>
+        <p className="section-kicker">CONTACT</p>
+        <div className="contact-layout">
+          <div className="contact-copy">
+            <h2>Have an idea?<br/><i>Let’s make it happen.</i></h2>
+            <a className="email-link" href="mailto:eulamaefernandezlayon@gmail.com?subject=Tell%20me%20about%20your%20project">Tell me about your project <ArrowUpRight size={18}/></a>
+            <div className="contact-intro">
+              <p>I bring together web development, e-commerce, SEO, and business technology to create digital experiences that do more than look good — they help businesses work smarter and grow.</p>
+              <p>From Shopify storefronts and custom applications to platform migrations, SaaS solutions, and workflow integrations, I build connected systems around the way your business operates.</p>
+              <p>Whether you're looking to launch something new, improve an existing platform, or streamline your operations, let's turn your ideas into practical digital solutions.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="footer-bottom"><span>© 2020 EULA MAE LAYON</span><a href="https://www.linkedin.com/in/eula-maee/" target="_blank" rel="noreferrer">LINKEDIN <ArrowUpRight size={13}/></a><span>BUILT WITH CARE</span></div>
 
       <AnimatePresence>
         {selected && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelected(null)}>
