@@ -847,6 +847,24 @@ img, iframe { max-width: 100%; }
   text-align: center;
   margin-inline: auto;
 }
+.experience-list > div {
+  grid-template-columns: minmax(165px, .8fr) minmax(0, 1.35fr) minmax(180px, .9fr);
+  column-gap: clamp(22px, 3vw, 48px);
+}
+.experience-list h3,
+.experience-list p { min-width: 0; }
+.experience-list h3 { line-height: 1.2; }
+@media (max-width: 900px) {
+  .experience-list > div {
+    grid-template-columns: minmax(135px, .65fr) minmax(0, 1.35fr);
+    column-gap: clamp(14px, 3vw, 24px);
+  }
+  .experience-list p { grid-column: 2; }
+}
+@media (max-width: 680px) {
+  .experience-list > div { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .experience-list p { grid-column: auto; }
+}
 .about-headline-mask {
   display: block;
   overflow: hidden;

@@ -100,17 +100,40 @@ function App() {
     const handleSectionKeys = (event) => {
       if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key) || event.repeat) return
       if (document.querySelector('.modal-backdrop')) return
-      if (event.target instanceof HTMLElement && event.target.closest('a, button, input, textarea, select, [contenteditable="true"]')) return
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
 
       const sections = [...document.querySelectorAll('.site > section')]
       if (!sections.length) return
 
       const header = document.querySelector('.topbar')
       const stickyOffset = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().height + 12 : 12
-      const currentIndex = sections.findIndex((section) => section.getBoundingClientRect().bottom > stickyOffset)
       const movingForward = event.key === 'ArrowDown' || event.key === 'PageDown'
-      const targetIndex = Math.max(0, Math.min(sections.length - 1, currentIndex + (movingForward ? 1 : -1)))
-      if (targetIndex === currentIndex) return
+      const viewportAnchor = stickyOffset + (window.innerHeight - stickyOffset) * 0.45
+      let currentIndex = sections.findIndex((section) => {
+        const bounds = section.getBoundingClientRect()
+        return bounds.top <= viewportAnchor && bounds.bottom > viewportAnchor
+      })
+
+      if (currentIndex === -1) {
+        const firstBounds = sections[0].getBoundingClientRect()
+        const lastBounds = sections[sections.length - 1].getBoundingClientRect()
+        if (viewportAnchor < firstBounds.top) {
+          if (!movingForward) return
+          currentIndex = 0
+        } else if (viewportAnchor >= lastBounds.bottom) {
+          if (movingForward) return
+          currentIndex = sections.length - 1
+        } else {
+          currentIndex = sections.reduce((nearest, section, index) => {
+            const bounds = section.getBoundingClientRect()
+            const distance = Math.min(Math.abs(viewportAnchor - bounds.top), Math.abs(viewportAnchor - bounds.bottom))
+            return distance < nearest.distance ? { index, distance } : nearest
+          }, { index: 0, distance: Infinity }).index
+        }
+      }
+
+      const targetIndex = currentIndex + (movingForward ? 1 : -1)
+      if (targetIndex < 0 || targetIndex >= sections.length) return
 
       event.preventDefault()
       const target = sections[targetIndex]
