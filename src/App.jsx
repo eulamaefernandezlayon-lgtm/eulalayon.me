@@ -204,8 +204,21 @@ function App() {
         <div className="project-work" aria-labelledby="project-work-title">
           <div className="project-work-heading">
             <div><span className="section-kicker">RECENT WORK</span><h3 id="project-work-title">Built for real screens.<br/><i>Made for real shoppers.</i></h3></div>
-            <p>Both storefronts adapt across desktop and mobile, with special care given to the mobile shopping experience. Their PWA features include push notifications and live order tracking, helping customers stay connected after checkout.</p>
+            <p>The retail and grocery storefronts adapt across desktop and mobile, with special care given to the mobile shopping experience. Their PWA features include push notifications and live order tracking, helping customers stay connected after checkout.</p>
           </div>
+          <article className="eultra-feature" aria-labelledby="eultra-title">
+            <div className="eultra-preview">
+              <div className="eultra-browser"><div className="browser-chrome"><i/><i/><i/></div><img src={`${import.meta.env.BASE_URL}projects/eultra-desktop.jpg`} width="1800" height="1125" loading="lazy" alt="EULTRA Shopify theme homepage on desktop, with the headline The art of quiet luxury" /></div>
+              <div className="eultra-phone"><img src={`${import.meta.env.BASE_URL}projects/eultra-phone.jpg`} width="780" height="1688" loading="lazy" alt="EULTRA Shopify theme homepage on a phone" /></div>
+            </div>
+            <div className="eultra-copy">
+              <span className="section-kicker">SHOPIFY THEME</span>
+              <h4 id="eultra-title">EULTRA</h4>
+              <p className="eultra-credit">Designed &amp; created by me</p>
+              <p>An editorial Shopify theme I created for fashion, furniture, beauty and jewelry stores.</p>
+              <ul><li>Three styles: EULTRA, Atelier and Aurelle</li><li>Light and dark modes</li><li>Editable in Shopify’s Theme Editor</li></ul>
+            </div>
+          </article>
           <div className="project-work-grid">
             <article className="project-work-card">
               <div className="project-shot project-devices" aria-label="Responsive retail storefront shown on desktop and mobile">
